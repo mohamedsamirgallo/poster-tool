@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F7F0E4">
+<title>بوستر المنتج</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream:#F7F0E4; --card:#FFFCF6; --ink:#4E3A2A; --ink-soft:#8A7157;
+  --terra:#B4734C; --terra-dark:#9C5F3B; --line:#E3D2BB;
+  --font:"Noto Kufi Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--cream); color:var(--ink); font-family:var(--font);
+  font-size:17px; line-height:1.6;
+  padding:0 16px calc(200px + env(safe-area-inset-bottom));
+  -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:480px;margin:0 auto}
+header{padding:22px 4px 6px}
+h1{font-size:22px;font-weight:700;margin:0 0 6px}
+.sub{font-size:15px;color:var(--ink-soft);margin:0;line-height:1.55}
+.card{background:var(--card);border-radius:20px;padding:14px;margin-top:14px;box-shadow:0 2px 10px rgba(120,90,60,.07)}
+.upload{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  min-height:64px;border-radius:16px;border:2px dashed #D8BFA1;
+  background:#FDF7EC;color:var(--terra-dark);font-weight:700;font-size:17px;
+  cursor:pointer;text-align:center;padding:12px
+}
+.upload:active{background:#F8EDDC}
+.upload.loaded{border-style:solid;border-color:#E7D6BE;color:var(--ink-soft);font-weight:400}
+.upload input{display:none}
+#previewWrap{margin-top:14px;display:flex;justify-content:center}
+canvas#out{width:100%;max-width:430px;height:auto;display:block;border-radius:14px;
+  box-shadow:0 6px 22px rgba(110,80,50,.16);background:#F7F0E4;touch-action:none;cursor:grab}
+canvas#out:active{cursor:grabbing}
+.hint{font-size:13px;color:#B29A7E;text-align:center;margin:6px 4px 0;line-height:1.5}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 4px}
+.row .t{font-size:16px;font-weight:700}
+.row .s{font-size:13px;color:#A9947A;margin-top:2px}
+.switch{position:relative;width:58px;height:34px;flex:0 0 auto}
+.switch input{opacity:0;width:100%;height:100%;margin:0;position:absolute;inset:0;z-index:2}
+.switch .track{position:absolute;inset:0;border-radius:999px;background:#DCCBB4;transition:background .18s}
+.switch .knob{position:absolute;top:3px;right:3px;width:28px;height:28px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 4px rgba(0,0,0,.2);transition:transform .18s}
+.switch input:checked ~ .track{background:var(--terra)}
+.switch input:checked ~ .knob{transform:translateX(-24px)}
+.slider{margin-top:12px}
+.slider .lbl{display:flex;justify-content:space-between;font-size:13px;color:#A9947A;margin:0 4px 4px}
+input[type=range]{width:100%;height:36px;accent-color:#B4734C;background:transparent;margin:0}
+input[type=range]:disabled{opacity:.45}
+label.field{display:block;margin-top:14px}
+label.field:first-of-type{margin-top:2px}
+.field span{display:block;font-size:14px;color:var(--ink-soft);margin:0 4px 6px}
+.field span em{font-style:normal;color:#B9A48B}
+input[type=text]{
+  width:100%;min-height:58px;border-radius:14px;border:1.5px solid var(--line);
+  background:#FFFDF9;padding:0 16px;font-size:17px;color:var(--ink);font-family:inherit;outline:none
+}
+input[type=text]:focus{border-color:#CBA985;background:#fff}
+.bar{position:fixed;inset-inline:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(to top,rgba(247,240,228,1) 55%,rgba(247,240,228,.92));
+  border-top:1px solid rgba(216,191,161,.45)}
+.bar .inner{max-width:480px;margin:0 auto}
+button#dl{width:100%;min-height:60px;border:0;border-radius:16px;background:var(--terra);color:#FFF9F0;
+  font-family:inherit;font-size:19px;font-weight:700;box-shadow:0 6px 16px rgba(156,95,59,.28);cursor:pointer}
+button#dl:active{background:var(--terra-dark)}
+button#dl:disabled{background:#E0D2BE;color:#A9947A;box-shadow:none}
+.note{font-size:12.5px;color:#A9947A;text-align:center;margin:8px 4px 0;line-height:1.5}
+.toast{position:fixed;inset-inline:0;bottom:calc(100px + env(safe-area-inset-bottom));display:flex;
+  justify-content:center;pointer-events:none;opacity:0;transition:opacity .25s}
+.toast.show{opacity:1}
+.toast b{background:#4E3A2A;color:#FFF9F0;font-weight:400;font-size:14px;padding:10px 18px;border-radius:999px;
+  box-shadow:0 6px 18px rgba(0,0,0,.2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>بوستر المنتج</h1>
+    <p class="sub">ارفع صورة المنتج، والأداة بتنضّفها لوحدها. اكتب الاسم والسعر لو حبيت. المقاس جاهز <span dir="ltr" style="unicode-bidi:isolate;display:inline-block">1080×1350</span>.</p>
+  </header>
+
+  <div class="card">
+    <label class="upload" id="uploadLabel">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      <span id="uploadText">ارفع صورة المنتج</span>
+      <input type="file" id="file" accept="image/*">
+    </label>
+
+    <div id="previewWrap"><canvas id="out" width="1080" height="1350"></canvas></div>
+    <p class="hint">اسحب الصورة بصباعك جوه الإطار عشان تظبط اللي ظاهر.</p>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <div class="t">تنضيف تلقائي</div>
+        <div class="s">أبيض وألوان وإضاءة وحدة</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="cleanOn" checked><span class="track"></span><span class="knob"></span></label>
+    </div>
+    <div class="slider">
+      <div class="lbl"><span>قوة التنضيف</span><span id="cleanVal" dir="ltr" style="unicode-bidi:isolate;display:inline-block">60%</span></div>
+      <input type="range" id="cleanAmt" min="0.15" max="1" step="0.05" value="0.6">
+    </div>
+    <div class="slider">
+      <div class="lbl"><span>تكبير الصورة</span><span id="zoomVal" dir="ltr" style="unicode-bidi:isolate;display:inline-block">1.0×</span></div>
+      <input type="range" id="zoom" min="1" max="2.6" step="0.02" value="1">
+    </div>
+  </div>
+
+  <div class="card">
+    <label class="field"><span>اسم المحل <em>(اختياري)</em></span>
+      <input type="text" id="shopName" placeholder="مثال: محل النور للخواص" autocomplete="off"></label>
+    <label class="field"><span>سطر عن المنتج <em>(اختياري)</em></span>
+      <input type="text" id="caption" placeholder="مثال: خرز ولؤلؤ صناعي — تشكيلة ألوان" autocomplete="off"></label>
+    <label class="field"><span>السعر <em>(اختياري)</em></span>
+      <input type="text" id="price" placeholder="مثال: ٥٠ جنيه" autocomplete="off"></label>
+  </div>
+</div>
+
+<div class="toast" id="toast"><b></b></div>
+
+<div class="bar"><div class="inner">
+  <button id="dl" disabled>نزّل البوستر PNG</button>
+  <div class="note">لو التحميل مشتغلش، اضغط على الصورة بضغطة طويلة واختار «حفظ الصورة».</div>
+</div></div>
+
+<script>
+(function(){
+  "use strict";
+  var W=1080, H=1350, K=2;
+  var COL={cream:"#F7F0E4", card:"#FBF6EC", ink:"#4E3A2A", inkSoft:"#8A7157",
+           terra:"#B4734C", cream2:"#FFF9F0", stitch:"#CBA985"};
+  var FAM='"Noto Kufi Arabic",system-ui,-apple-system,"Segoe UI",sans-serif';
+
+  var cv=document.getElementById("out");
+  cv.width=W; cv.height=H;
+  var octx=cv.getContext("2d");
+  var big=document.createElement("canvas");
+  big.width=W*K; big.height=H*K;
+  var ctx=big.getContext("2d");
+
+  var fileInput=document.getElementById("file");
+  var uploadText=document.getElementById("uploadText");
+  var uploadLabel=document.getElementById("uploadLabel");
+  var nameEl=document.getElementById("shopName");
+  var capEl=document.getElementById("caption");
+  var priceEl=document.getElementById("price");
+  var dlBtn=document.getElementById("dl");
+  var toastEl=document.getElementById("toast");
+  var zoomEl=document.getElementById("zoom");
+  var zoomVal=document.getElementById("zoomVal");
+  var cleanOnEl=document.getElementById("cleanOn");
+  var cleanAmtEl=document.getElementById("cleanAmt");
+  var cleanValEl=document.getElementById("cleanVal");
+
+  var photo=null, photoURL=null, raf=0, srcCanvas=null, cleanTimer=0;
+  var view={zoom:1, ox:0, oy:0}, LAY=null;
+  var clean={on:true, amount:0.6};
+
+  function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+  function rr(c,x,y,w,h,r){
+    r=Math.min(r,w/2,h/2); c.beginPath();
+    c.moveTo(x+r,y); c.lineTo(x+w-r,y); c.arcTo(x+w,y,x+w,y+r,r);
+    c.lineTo(x+w,y+h-r); c.arcTo(x+w,y+h,x+w-r,y+h,r);
+    c.lineTo(x+r,y+h); c.arcTo(x,y+h,x,y+h-r,r);
+    c.lineTo(x,y+r); c.arcTo(x,y,x+r,y,r); c.closePath();
+  }
+  function font(size,weight){ return weight+" "+size+"px "+FAM; }
+  function fitSize(text,maxW,start,weight){
+    var s=start; ctx.font=font(s,weight);
+    while(ctx.measureText(text).width>maxW && s>20){ s-=2; ctx.font=font(s,weight); }
+    return s;
+  }
+  var linenPat=null;
+  function linen(c){
+    if(!linenPat){
+      var t=document.createElement("canvas"); t.width=8; t.height=8;
+      var tc=t.getContext("2d");
+      tc.fillStyle="rgba(178,146,108,.085)";
+      tc.fillRect(0,0,8,1); tc.fillRect(0,0,1,8);
+      linenPat=c.createPattern(t,"repeat");
+    }
+    return linenPat;
+  }
+
+  /* ---------- auto clean ---------- */
+  function softClip(v){
+    if(v<=238) return v;
+    return 238 + (v-238)*0.45;
+  }
+
+  function processImage(canvas,w,h,st){
+    var g=canvas.getContext("2d");
+    var img;
+    try{ img=g.getImageData(0,0,w,h); }catch(e){ return; }
+    var d=img.data, n=w*h;
+
+    /* sample statistics */
+    var step=Math.max(1,Math.floor(n/80000));
+    var sumR=0,sumG=0,sumB=0,cnt=0;
+    var hist=new Uint32Array(256);
+    for(var i=0;i<n;i+=step){
+      var p=i*4, r=d[p], gg=d[p+1], b=d[p+2];
+      sumR+=r; sumG+=gg; sumB+=b; cnt++;
+      hist[(0.299*r+0.587*gg+0.114*b)|0]++;
+    }
+    var mR=sumR/cnt, mG=sumG/cnt, mB=sumB/cnt;
+    var mAvg=(mR+mG+mB)/3;
+
+    /* 1. white balance (grey-world, partial, clamped) */
+    var wb=0.8*st;
+    var gR=clamp(1+wb*(mAvg/Math.max(1,mR)-1),0.86,1.16);
+    var gG=clamp(1+wb*(mAvg/Math.max(1,mG)-1),0.90,1.12);
+    var gB=clamp(1+wb*(mAvg/Math.max(1,mB)-1),0.84,1.18);
+
+    /* 2. auto levels from luminance percentiles */
+    var cut=Math.max(1,Math.round(cnt*0.006)), acc=0, lo=0, hi=255, v;
+    for(v=0;v<256;v++){ acc+=hist[v]; if(acc>cut){ lo=v; break; } }
+    acc=0; for(v=255;v>=0;v--){ acc+=hist[v]; if(acc>cut){ hi=v; break; } }
+    if(hi-lo<50){ lo=0; hi=255; }
+    var lvl=0.75*st, lscale=255/Math.max(1,(hi-lo));
+
+    /* 3. brightness + gentle contrast */
+    var bright=1+0.055*st;
+    var con=1+0.13*st;
+    /* 4. saturation */
+    var sat=1+0.16*st;
+
+    var kR=gR*bright, kG=gG*bright, kB=gB*bright;
+    var out=new Uint8ClampedArray(d.length);
+    for(var i2=0;i2<n;i2++){
+      var q=i2*4;
+      var r=d[q]*kR, gg2=d[q+1]*kG, b2=d[q+2]*kB;
+      r=r+lvl*((r-lo)*lscale-r);
+      gg2=gg2+lvl*((gg2-lo)*lscale-gg2);
+      b2=b2+lvl*((b2-lo)*lscale-b2);
+      r=128+(r-128)*con; gg2=128+(gg2-128)*con; b2=128+(b2-128)*con;
+      var lum=0.299*r+0.587*gg2+0.114*b2;
+      r=lum+(r-lum)*sat; gg2=lum+(gg2-lum)*sat; b2=lum+(b2-lum)*sat;
+      out[q]=softClip(r); out[q+1]=softClip(gg2); out[q+2]=softClip(b2); out[q+3]=d[q+3];
+    }
+
+    /* 5. light unsharp mask (3x3 box blur, separable-ish, single pass) */
+    var amt=0.42*st;
+    if(amt>0.02){
+      var blur=new Float32Array(n*3);
+      for(var y=0;y<h;y++){
+        var y0=(y>0?y-1:0)*w, y1=y*w, y2=(y<h-1?y+1:h-1)*w;
+        for(var x=0;x<w;x++){
+          var x0=x>0?x-1:0, x1=x, x2=x<w-1?x+1:w-1;
+          var a0=(y0+x0)*4,a1=(y0+x1)*4,a2=(y0+x2)*4;
+          var b0=(y1+x0)*4,b1=(y1+x1)*4,b2=(y1+x2)*4;
+          var c0=(y2+x0)*4,c1=(y2+x1)*4,c2=(y2+x2)*4;
+          var o=(y1+x1)*3;
+          blur[o]=(out[a0]+out[a1]+out[a2]+out[b0]+out[b1]+out[b2]+out[c0]+out[c1]+out[c2])/9;
+          blur[o+1]=(out[a0+1]+out[a1+1]+out[a2+1]+out[b0+1]+out[b1+1]+out[b2+1]+out[c0+1]+out[c1+1]+out[c2+1])/9;
+          blur[o+2]=(out[a0+2]+out[a1+2]+out[a2+2]+out[b0+2]+out[b1+2]+out[b2+2]+out[c0+2]+out[c1+2]+out[c2+2])/9;
+        }
+      }
+      for(var j=0;j<n;j++){
+        var p4=j*4, o3=j*3;
+        out[p4]=clamp(out[p4]+amt*(out[p4]-blur[o3]),0,255);
+        out[p4+1]=clamp(out[p4+1]+amt*(out[p4+1]-blur[o3+1]),0,255);
+        out[p4+2]=clamp(out[p4+2]+amt*(out[p4+2]-blur[o3+2]),0,255);
+      }
+    }
+    g.putImageData(new ImageData(out,w,h),0,0);
+  }
+
+  function buildSource(){
+    if(!photo) return;
+    var iw=photo.naturalWidth||photo.width, ih=photo.naturalHeight||photo.height;
+    var maxDim=1500;
+    var s=Math.min(1, maxDim/Math.max(iw,ih));
+    var w=Math.max(1,Math.round(iw*s)), h=Math.max(1,Math.round(ih*s));
+    var c=document.createElement("canvas"); c.width=w; c.height=h;
+    var g=c.getContext("2d");
+    g.drawImage(photo,0,0,w,h);
+    if(clean.on && clean.amount>0){
+      try{ processImage(c,w,h,clean.amount); }catch(e){}
+    }
+    srcCanvas=c;
+    render();
+  }
+
+  function scheduleSource(){
+    if(!photo) return;
+    clearTimeout(cleanTimer);
+    cleanTimer=setTimeout(buildSource,220);
+  }
+
+  /* ---------- poster ---------- */
+  function draw(){
+    var name=(nameEl.value||"").trim();
+    var cap=(capEl.value||"").trim();
+    var price=(priceEl.value||"").trim();
+    var hasName=!!name, hasCap=!!cap, hasPrice=!!price;
+
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(0,0,W*K,H*K);
+    ctx.setTransform(K,0,0,K,0,0);
+    ctx.direction="rtl"; ctx.textAlign="center"; ctx.textBaseline="alphabetic";
+
+    ctx.fillStyle=COL.cream; ctx.fillRect(0,0,W,H);
+    ctx.save(); ctx.globalAlpha=.6; ctx.fillStyle=linen(ctx); ctx.fillRect(0,0,W,H); ctx.restore();
+
+    var P=64;
+    var topZone = hasName ? 200 : 88;
+    var footerH = (hasCap?96:0)+(hasPrice?150:0)+84;
+    var imgTop=topZone+26, imgBottom=H-footerH;
+    var imgW=W-2*P;
+    var imgH=Math.min(imgBottom-imgTop,1000);
+    var imgY=imgTop+Math.max(0,(imgBottom-imgTop-imgH)/2);
+    var imgX=P;
+    LAY={imgX:imgX,imgY:imgY,imgW:imgW,imgH:imgH};
+
+    if(hasName){
+      var ns=fitSize(name,860,64,"700");
+      ctx.font=font(ns,"700"); ctx.fillStyle=COL.ink;
+      ctx.fillText(name,W/2,138);
+      ctx.save();
+      ctx.strokeStyle=COL.stitch; ctx.lineWidth=2.5; ctx.setLineDash([11,9]); ctx.lineCap="round";
+      ctx.beginPath(); ctx.moveTo(W/2-105,186); ctx.lineTo(W/2+105,186); ctx.stroke();
+      ctx.restore();
+    }
+
+    var src=srcCanvas;
+    if(src){
+      ctx.save();
+      ctx.shadowColor="rgba(105,74,45,.22)"; ctx.shadowBlur=42; ctx.shadowOffsetY=18;
+      ctx.fillStyle="#ffffff"; rr(ctx,imgX,imgY,imgW,imgH,28); ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      rr(ctx,imgX,imgY,imgW,imgH,28); ctx.clip();
+      var iw=src.width, ih=src.height;
+      var edge = clean.on ? (0.018+0.018*clean.amount) : 0;   /* trims 2-3.6% of the edges */
+      var sc=Math.max(imgW/iw,imgH/ih)*view.zoom*(1+edge);
+      var dw=iw*sc, dh=ih*sc;
+      var mx=Math.max(0,(dw-imgW)/2), my=Math.max(0,(dh-imgH)/2);
+      var dx=imgX+(imgW-dw)/2+Math.max(-mx,Math.min(mx,view.ox));
+      var dy=imgY+(imgH-dh)/2+Math.max(-my,Math.min(my,view.oy));
+      ctx.drawImage(src,dx,dy,dw,dh);
+      ctx.lineWidth=3; ctx.strokeStyle="rgba(255,255,255,.55)";
+      rr(ctx,imgX+1.5,imgY+1.5,imgW-3,imgH-3,27); ctx.stroke();
+      ctx.restore();
+    }else{
+      ctx.save();
+      ctx.fillStyle=COL.card; rr(ctx,imgX,imgY,imgW,imgH,28); ctx.fill();
+      ctx.strokeStyle="#DCC7AA"; ctx.lineWidth=3; ctx.setLineDash([16,14]); ctx.lineCap="round";
+      rr(ctx,imgX+3,imgY+3,imgW-6,imgH-6,26); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle="#B7A184"; ctx.font=font(38,"400");
+      ctx.fillText("صورتك هنا",W/2,imgY+imgH/2-6);
+      ctx.font=font(28,"400"); ctx.fillStyle="#C6B49C";
+      ctx.fillText("ارفع صورة المنتج من الزرار فوق",W/2,imgY+imgH/2+46);
+      ctx.restore();
+    }
+
+    if(hasCap){
+      var cs=fitSize(cap,880,40,"400");
+      ctx.font=font(cs,"400"); ctx.fillStyle=COL.inkSoft;
+      ctx.fillText(cap,W/2,imgY+imgH+64);
+    }
+
+    if(hasPrice){
+      var ps=fitSize(price,720,56,"700");
+      ctx.font=font(ps,"700");
+      var tw=ctx.measureText(price).width;
+      var pw=Math.max(250,tw+112), ph=104, px=(W-pw)/2;
+      var py=(hasCap? imgY+imgH+96 : imgY+imgH+64);
+      ctx.save();
+      ctx.shadowColor="rgba(156,95,59,.30)"; ctx.shadowBlur=26; ctx.shadowOffsetY=10;
+      ctx.fillStyle=COL.terra; rr(ctx,px,py,pw,ph,ph/2); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle=COL.cream2; ctx.textBaseline="middle";
+      ctx.fillText(price,W/2,py+ph/2+2);
+      ctx.textBaseline="alphabetic";
+    }
+
+    octx.clearRect(0,0,W,H);
+    octx.imageSmoothingEnabled=true; octx.imageSmoothingQuality="high";
+    octx.drawImage(big,0,0,W*K,H*K,0,0,W,H);
+  }
+
+  function render(){
+    if(raf) return;
+    raf=requestAnimationFrame(function(){ raf=0; draw(); });
+  }
+
+  function clampView(){
+    if(!photo||!LAY) return;
+    var iw=srcCanvas?srcCanvas.width:1, ih=srcCanvas?srcCanvas.height:1;
+    var edge = clean.on ? (0.018+0.018*clean.amount) : 0;
+    var sc=Math.max(LAY.imgW/iw,LAY.imgH/ih)*view.zoom*(1+edge);
+    var dw=iw*sc, dh=ih*sc;
+    var mx=Math.max(0,(dw-LAY.imgW)/2), my=Math.max(0,(dh-LAY.imgH)/2);
+    view.ox=Math.max(-mx,Math.min(mx,view.ox));
+    view.oy=Math.max(-my,Math.min(my,view.oy));
+  }
+
+  /* ---------- photo loading ---------- */
+  function loadImage(file){
+    if(!file) return;
+    var url=URL.createObjectURL(file);
+    var im=new Image();
+    im.onload=function(){
+      if(photoURL) URL.revokeObjectURL(photoURL);
+      photoURL=url; photo=im;
+      view.zoom=1; view.ox=0; view.oy=0;
+      zoomEl.value="1"; zoomVal.textContent="1.0×";
+      uploadText.textContent="غيّر الصورة";
+      uploadLabel.classList.add("loaded");
+      dlBtn.disabled=false;
+      buildSource();
+    };
+    im.onerror=function(){
+      URL.revokeObjectURL(url);
+      showToast("الصورة مش واضحة، جرّب صورة تانية");
+    };
+    im.src=url;
+  }
+
+  fileInput.addEventListener("change",function(e){
+    var f=e.target.files && e.target.files[0];
+    loadImage(f);
+  });
+
+  /* ---------- controls ---------- */
+  function save(){
+    try{
+      localStorage.setItem("poster.name",nameEl.value);
+      localStorage.setItem("poster.cap",capEl.value);
+      localStorage.setItem("poster.price",priceEl.value);
+      localStorage.setItem("poster.cleanOn",clean.on?"1":"0");
+      localStorage.setItem("poster.cleanAmt",String(clean.amount));
+    }catch(e){}
+  }
+  try{
+    nameEl.value=localStorage.getItem("poster.name")||"";
+    capEl.value=localStorage.getItem("poster.cap")||"";
+    priceEl.value=localStorage.getItem("poster.price")||"";
+    var so=localStorage.getItem("poster.cleanOn");
+    var sa=parseFloat(localStorage.getItem("poster.cleanAmt")||"");
+    if(so==="0") clean.on=false;
+    if(sa>=0.15 && sa<=1) clean.amount=sa;
+  }catch(e){}
+  cleanOnEl.checked=clean.on;
+  cleanAmtEl.value=String(clean.amount);
+  cleanValEl.textContent=Math.round(clean.amount*100)+"%";
+
+  [nameEl,capEl,priceEl].forEach(function(el){
+    el.addEventListener("input",function(){ save(); render(); });
+  });
+
+  cleanOnEl.addEventListener("change",function(){
+    clean.on=cleanOnEl.checked;
+    cleanAmtEl.disabled=!clean.on;
+    save(); buildSource();
+  });
+  cleanAmtEl.addEventListener("input",function(){
+    clean.amount=parseFloat(cleanAmtEl.value)||0.6;
+    cleanValEl.textContent=Math.round(clean.amount*100)+"%";
+    save(); scheduleSource();
+  });
+
+  zoomEl.addEventListener("input",function(){
+    view.zoom=parseFloat(zoomEl.value)||1;
+    zoomVal.textContent=view.zoom.toFixed(1)+"×";
+    clampView(); render();
+  });
+
+  /* drag to reposition */
+  var drag=null;
+  cv.addEventListener("pointerdown",function(e){
+    if(!photo) return;
+    drag={x:e.clientX,y:e.clientY,ox:view.ox,oy:view.oy};
+    try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+    e.preventDefault();
+  });
+  cv.addEventListener("pointermove",function(e){
+    if(!drag) return;
+    var rect=cv.getBoundingClientRect();
+    var f=W/Math.max(1,rect.width);
+    view.ox=drag.ox+(e.clientX-drag.x)*f;
+    view.oy=drag.oy+(e.clientY-drag.y)*f;
+    clampView(); render();
+    e.preventDefault();
+  });
+  function endDrag(){ drag=null; }
+  cv.addEventListener("pointerup",endDrag);
+  cv.addEventListener("pointercancel",endDrag);
+  cv.addEventListener("pointerleave",function(e){ if(drag&&e.buttons===0) endDrag(); });
+
+  /* ---------- download ---------- */
+  function showToast(msg){
+    var b=toastEl.querySelector("b");
+    b.textContent=msg;
+    toastEl.classList.add("show");
+    clearTimeout(showToast.t);
+    showToast.t=setTimeout(function(){ toastEl.classList.remove("show"); },2200);
+  }
+  dlBtn.addEventListener("click",function(){
+    if(!photo) return;
+    cv.toBlob(function(blob){
+      if(!blob){ showToast("حصلت مشكلة، جرّب تاني"); return; }
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement("a");
+      a.href=url; a.download="poster-1080x1350.png";
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); },1500);
+      showToast("البوستر اتحمّل ✓");
+    },"image/png");
+  });
+
+  /* ---------- boot ---------- */
+  function boot(){ draw(); }
+  if(document.fonts && document.fonts.load){
+    Promise.all([
+      document.fonts.load('400 40px "Noto Kufi Arabic"'),
+      document.fonts.load('700 64px "Noto Kufi Arabic"')
+    ]).then(boot).catch(boot);
+  }else{ boot(); }
+  if(document.fonts && document.fonts.ready){ document.fonts.ready.then(function(){ render(); }); }
+  draw();
+})();
+</script>
+</body>
+</html>
